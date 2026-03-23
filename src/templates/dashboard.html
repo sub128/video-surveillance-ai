@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - Video Surveillance</title>
+  <style>
+    body { margin:0; font-family: Arial, sans-serif; background:#f2f5f9; }
+    header { background:#1f3a93; color:white; padding:14px 18px; display:flex; justify-content:space-between; align-items:center; }
+    .container { max-width:1100px; margin:20px auto; padding:0 16px; }
+    .stats { display:flex; gap:16px; margin-bottom:24px; }
+    .stat-card { background:white; padding:16px; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,.1); flex:1; text-align:center; }
+    .stat-card h3 { margin:0 0 8px 0; font-size:1rem; color:#666; }
+    .stat-card p { margin:0; font-size:1.2rem; font-weight:bold; color:#333; }
+    .video-section { margin-bottom:24px; }
+    .video-section h2 { margin:0 0 12px 0; color:#333; }
+    .video-box { border:2px solid #d6d9e0; border-radius:8px; overflow:hidden; background:#000; max-width:100%; }
+    .video-box img { width:100%; height:auto; display:block; }
+    .controls { display:flex; gap:24px; flex-wrap:wrap; }
+    .control-group { background:white; padding:20px; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,.1); flex:1; min-width:250px; }
+    .control-group h3 { margin:0 0 16px 0; color:#333; }
+    .control-group button { display:block; width:100%; padding:10px; margin-bottom:8px; background:#2f80ed; color:white; border:none; border-radius:4px; font-weight:bold; cursor:pointer; }
+    .control-group button:hover { background:#1e5bb8; }
+    .btn-secondary { display:block; width:100%; padding:10px; margin-bottom:8px; background:#6c757d; color:white; border:none; border-radius:4px; font-weight:bold; cursor:pointer; text-decoration:none; text-align:center; }
+    .btn-secondary:hover { background:#545b62; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Dashboard</h1>
+    <div>
+      <span>Logged in as <strong>{{ username }}</strong></span>
+      <a href="{{ url_for('logout') }}" style="margin-left:20px; color:#ffce54;">Logout</a>
+    </div>
+  </header>
+  <div class="container">
+    <div class="stats">
+      <div class="stat-card">
+        <h3>Camera Status</h3>
+        <p id="camera-status">Active</p>
+      </div>
+      <div class="stat-card">
+        <h3>Motion Sensitivity</h3>
+        <p id="sensitivity">Medium (1000px)</p>
+      </div>
+      <div class="stat-card">
+        <h3>Object Detection</h3>
+        <p id="detection-status">Off</p>
+      </div>
+    </div>
+
+    <div class="video-section">
+      <h2>Live Camera Feed</h2>
+      <div class="video-box">
+        <img src="{{ url_for('video_feed') }}" alt="Live stream">
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="control-group">
+        <h3>Camera Controls</h3>        <button onclick="toggleCamera()">Turn Camera Off</button>
+        <button onclick="toggleObjectDetection()">Enable Object Detection</button>        <button onclick="toggleRecording()">Start Recording</button>
+        <button onclick="changeSensitivity()">Adjust Sensitivity</button>
+        <button onclick="takeSnapshot()">Take Snapshot</button>
+      </div>
+
+    <div class="control-group">
+        <h3>System Controls</h3>
+        <a href="{{ url_for('logout') }}" class="btn-secondary">End Session</a>
+        <button onclick="shutdownSystem()">Shutdown System</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let isRecording = false;
+    let sensitivity = 1000;
+    let cameraActive = true;
+    let detectionEnabled = false;
+
+    async function toggleCamera() {
+      const btn = event.target;
+      const status = document.getElementById('camera-status');
+
+      try {
+        const response = await fetch('/api/camera/toggle', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        const data = await response.json();
+
+        if (data.status === 'started') {
+          cameraActive = true;
+          btn.textContent = 'Turn Camera Off';
+          btn.style.background = '#2f80ed';
+          status.textContent = 'Active';
+          showMessage('Camera started!', 'success');
+        } else {
+          cameraActive = false;
+          btn.textContent = 'Turn Camera On';
+          btn.style.background = '#e74c3c';
+          status.textContent = 'Inactive';
+          showMessage('Camera stopped!', 'info');
+        }
+      } catch (error) {
+        showMessage('Error toggling camera', 'error');
+      }
+    }
+
+    async function toggleObjectDetection() {
+      const btn = event.target;
+      const status = document.getElementById('detection-status');
+
+      try {
+        const response = await fetch('/api/detection/toggle', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        const data = await response.json();
+
+        detectionEnabled = data.detection_enabled;
+        if (detectionEnabled) {
+          btn.textContent = 'Disable Object Detection';
+          btn.style.background = '#e74c3c';
+          status.textContent = 'On';
+          showMessage('Object detection enabled!', 'success');
+        } else {
+          btn.textContent = 'Enable Object Detection';
+          btn.style.background = '#2f80ed';
+          status.textContent = 'Off';
+          showMessage('Object detection disabled!', 'info');
+        }
+      } catch (error) {
+        showMessage('Error toggling object detection', 'error');
+      }
+    }
+      const btn = event.target;
+      const status = document.getElementById('recording-status');
+
+      try {
+        const response = await fetch('/api/recording/toggle', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        const data = await response.json();
+
+        isRecording = data.recording;
+        if (isRecording) {
+          btn.textContent = 'Stop Recording';
+          btn.style.background = '#e74c3c';
+          status.textContent = 'On';
+          showMessage('Recording started!', 'success');
+        } else {
+          btn.textContent = 'Start Recording';
+          btn.style.background = '#2f80ed';
+          status.textContent = 'Off';
+          showMessage('Recording stopped!', 'info');
+        }
+      } catch (error) {
+        showMessage('Error toggling recording', 'error');
+      }
+    }
+
+    async function changeSensitivity() {
+      const newSensitivity = prompt('Enter motion sensitivity (pixels):', sensitivity);
+      if (newSensitivity && !isNaN(newSensitivity)) {
+        try {
+          const response = await fetch('/api/sensitivity', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ value: parseInt(newSensitivity) })
+          });
+          const data = await response.json();
+          sensitivity = data.sensitivity;
+          document.getElementById('sensitivity').textContent = `Custom (${sensitivity}px)`;
+          showMessage(`Sensitivity changed to ${sensitivity} pixels`, 'success');
+        } catch (error) {
+          showMessage('Error changing sensitivity', 'error');
+        }
+      }
+    }
+
+    async function takeSnapshot() {
+      try {
+        const response = await fetch('/api/snapshot', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        const data = await response.json();
+        if (data.success) {
+          showMessage(`Snapshot saved as ${data.filename}`, 'success');
+        } else {
+          showMessage('Failed to take snapshot', 'error');
+        }
+      } catch (error) {
+        showMessage('Error taking snapshot', 'error');
+      }
+    }
+
+    function shutdownSystem() {
+      if (confirm('Are you sure you want to shutdown the surveillance system?')) {
+        window.location.href = '{{ url_for("shutdown") }}';
+      }
+    }
+
+    function showMessage(message, type) {
+      // Simple message display - you could enhance this with a proper notification system
+      alert(message);
+    }
+
+    // Update camera status periodically
+    async function updateStatus() {
+      try {
+        const response = await fetch('/api/camera/status');
+        const data = await response.json();
+        document.getElementById('camera-status').textContent = data.status === 'active' ? 'Active' : 'Inactive';
+        document.getElementById('recording-status').textContent = data.recording ? 'On' : 'Off';
+        document.getElementById('sensitivity').textContent = `Custom (${data.sensitivity}px)`;
+        document.getElementById('detection-status').textContent = data.detection_enabled ? 'On' : 'Off';
+
+        // Update button states
+        cameraActive = data.status === 'active';
+        detectionEnabled = data.detection_enabled;
+        sensitivity = data.sensitivity;
+
+        const cameraBtn = document.querySelector('button[onclick="toggleCamera()"]');
+        const detectionBtn = document.querySelector('button[onclick="toggleObjectDetection()"]');
+
+        if (cameraBtn) {
+          cameraBtn.textContent = cameraActive ? 'Turn Camera Off' : 'Turn Camera On';
+          cameraBtn.style.background = cameraActive ? '#2f80ed' : '#e74c3c';
+        }
+
+        if (detectionBtn) {
+          detectionBtn.textContent = detectionEnabled ? 'Disable Object Detection' : 'Enable Object Detection';
+          detectionBtn.style.background = detectionEnabled ? '#e74c3c' : '#2f80ed';
+        }
+
+      } catch (error) {
+        console.log('Status update failed');
+      }
+    }
+
+    // Update status every 5 seconds
+    setInterval(updateStatus, 5000);
+    updateStatus(); // Initial update
+  </script>
+</body>
+</html>

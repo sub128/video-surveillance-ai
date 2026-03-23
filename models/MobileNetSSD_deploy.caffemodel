@@ -1,0 +1,6 @@
+# MobileNetSSD_deploy.caffemodel
+# This is a placeholder file. The actual model file needs to be downloaded.
+# Download from: https://github.com/chuanqi305/MobileNet-SSD/raw/master/MobileNetSSD_deploy.caffemodel
+# Or from OpenCV: https://github.com/opencv/opencv_3rdparty/raw/dnn_samples_face_detector_20170830/res10_300x300_ssd_iter_140000.caffemodel (different model)
+#
+# For now, object detection will be disabled until you download the model file.
